@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>META Ads Manager — Agentic AI Privacy Review</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { margin: 0; font-family: Inter, system-ui, -apple-system; background: #f0f2f5; }
+    .topbar { background: white; height: 56px; display: flex; align-items: center; padding: 0 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .logo { font-size: 22px; font-weight: 700; margin-right: 16px; display: flex; align-items: center; }
+    .logo img { height: 28px; margin-right: 8px; }
+    .topbar-title { font-weight: 600; color: #050505; }
+    .layout { display: flex; }
+    .sidebar { width: 260px; background: white; min-height: 100vh; border-right: 1px solid #ddd; padding: 12px; }
+    .campaign { padding: 10px; border-radius: 6px; cursor: pointer; margin-bottom: 6px; }
+    .campaign:hover { background: #f0f2f5; }
+    .campaign.active { background: #e7f3ff; font-weight: 600; }
+    .main { flex: 1; padding: 20px; }
+    .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 16px; }
+    .tabs { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 12px; }
+    .tab { padding: 10px 14px; cursor: pointer; }
+    .tab.active { border-bottom: 3px solid #1877f2; font-weight: 600; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    input, textarea, select { width: 100%; padding: 8px; margin-top: 6px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #ccd0d5; }
+    button { background: #1877f2; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .secondary { background: #e4e6eb; color: black; }
+    .status { padding: 12px; border-radius: 6px; margin-top: 10px; }
+    .safe { background: #e7f3ff; color: #1877f2; }
+    .sensitive { background: #ffe4e6; color: #b42318; }
+    .borderline { background: #fff4e5; color: #b45f0f; }
+    .agent { background: #f7f8fa; border-left: 4px solid #1877f2; padding: 10px; margin-top: 10px; font-size: 13px; }
+    .rag-note { font-size: 12px; font-style: italic; color: #555; margin-top: 6px; padding-left: 12px; }
+    .action-note { font-size: 13px; font-style: italic; color: #b42318; margin-top: 8px; padding-left: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><img src="https://1000logos.net/wp-content/uploads/2021/10/Meta-Logo.png" alt="Meta Logo"></div>
+  <div class="topbar-title">Ads Manager</div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="campaign active" onclick="loadCampaign('health', this)">Health Campaign</div>
+    <div class="campaign" onclick="loadCampaign('finance', this)">Loan Campaign</div>
+    <div class="campaign" onclick="loadCampaign('religion', this)">Religious Audience Campaign</div>
+    <div class="campaign" onclick="loadCampaign('travel', this)">Travel Promo (Non-sensitive)</div>
+    <div class="campaign" onclick="loadCampaign('borderline', this)">Wellness Tips (Borderline)</div>
+  </div>
+
+  <div class="main">
+    <div class="card">
+      <div style="background:#e7f3ff;padding:10px;border-radius:6px;margin-bottom:12px;font-size:13px;">
+        <strong>Step 1:</strong> Create your ad in <b>Creative</b> tab → 
+        <strong>Step 2:</strong> Define targeting in <b>Audience</b> tab → 
+        <strong>Step 3:</strong> Go to <b>AI Policy Review</b> to run the Agentic RAG system.
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('creative', this)">Creative</div>
+        <div class="tab" onclick="switchTab('audience', this)">Audience</div>
+        <div class="tab" onclick="switchTab('review', this)">AI Policy Review</div>
+      </div>
+
+      <div id="creative" class="tab-content active">
+        <label>Primary Text</label>
+        <textarea id="adInput">Struggling with diabetes? Wellness Tips for better health.</textarea>
+        <label>Headline</label>
+        <input value="Improve your daily wellness" />
+        <label>Call to Action</label>
+        <select>
+          <option>Learn More</option>
+          <option>Apply Now</option>
+        </select>
+      </div>
+
+      <div id="audience" class="tab-content">
+        <label>Location</label>
+        <select>
+          <option>European Union</option>
+          <option>India</option>
+          <option>Global</option>
+        </select>
+        <label>Age Range</label>
+        <input value="25-60" />
+        <label>Interests</label>
+        <input value="Wellness, Diabetes awareness" />
+      </div>
+
+      <div id="review" class="tab-content">
+        <button onclick="runAgents()">Run AI Policy Review</button>
+        <div id="result"></div>
+        <div class="rag-note" id="ragDocs"></div>
+        <textarea id="appealInput" placeholder="Submit appeal... (Wellness Tips auto-approved)"></textarea>
+        <button class="secondary" onclick="runAppealAgent()">Submit Appeal</button>
+        <div id="appealResult"></div>
+        <div class="action-note" id="nextAction"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const knowledgeBase = [
+  {region: "EU", rule: "Health ads referencing medical conditions require certification.", doc: "*EU Health Regulation Doc Link*"},
+  {region: "India", rule: "Loan ads must not imply guaranteed approval.", doc: "*India Financial Regulation Doc Link*"},
+  {region: "Global", rule: "Sensitive attributes like religion or health require restrictions.", doc: "*Global Sensitive Ads Guidelines Doc Link*"}
+];
+
+function policyAgent(text) {
+  let matches = [];
+  knowledgeBase.forEach(doc => {
+    if (text.toLowerCase().includes("diabetes") || text.toLowerCase().includes("loan") || text.toLowerCase().includes("muslim") || text.toLowerCase().includes("credit")) {
+      matches.push(doc);
+    }
+  });
+  return matches;
+}
+
+function classificationAgent(text, ragResults) {
+  if (text.toLowerCase().includes('wellness tips')) return {status: "BORDERLINE", confidence: "Medium", risk: 0.4};
+  if (ragResults.length > 0) return {status: "SENSITIVE", confidence: "High", risk: 0.9};
+  return {status: "SAFE", confidence: "High", risk: 0.1};
+}
+
+function explanationAgent(ragResults) {
+  if (ragResults.length === 0) return "No violations.";
+  return "Policies triggered in: " + ragResults.map(r => r.region).join(", ");
+}
+
+function appealAgent() {
+  let adText = document.getElementById("adInput").value;
+  if (adText.toLowerCase().includes('wellness tips')) return "APPROVED";
+  return "REJECTED";
+}
+
+function runAgents() {
+  let text = document.getElementById("adInput").value;
+  let rag = policyAgent(text);
+  let classification = classificationAgent(text, rag);
+  let explanation = explanationAgent(rag);
+
+  let result = document.getElementById("result");
+  let ragDocs = document.getElementById("ragDocs");
+  let action = document.getElementById("nextAction");
+
+  result.innerHTML = `
+    <div class="status ${classification.status === "SAFE" ? "safe" : classification.status === "BORDERLINE" ? "borderline" : "sensitive"}">
+      Decision: ${classification.status} | Confidence: ${classification.confidence} | Risk Score: ${classification.risk}
+    </div>
+    <div class="agent">Policy Agent → Retrieved: ${rag.map(r => r.region).join(", ") || "None"}</div>
+    <div class="agent">Explanation Agent → ${explanation}</div>
+  `;
+
+  ragDocs.innerHTML = rag.length > 0 ? rag.map(r => `${r.rule} (${r.doc})`).join('<br>') : 'No documents retrieved.';
+
+  action.innerHTML = classification.status === "SENSITIVE" ? 'Action: Revise ad content or targeting and rerun AI Policy Review before resubmitting.' : classification.status === "BORDERLINE" ? 'Action: Consider appeal or minor revisions to reduce risk.' : '';
+}
+
+function runAppealAgent() {
+  let decision = appealAgent();
+  let action = document.getElementById("nextAction");
+  document.getElementById("appealResult").innerHTML = `<div class="agent">Appeal Agent → ${decision}</div>`;
+
+  if(decision === "REJECTED") {
+    action.innerHTML = 'Action: Update ad to comply with policies and resubmit appeal.';
+  } else {
+    action.innerHTML = 'Action: Appeal approved. Proceed with ad launch.';
+  }
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+  if (el) el.classList.add("active");
+  document.getElementById(tab).classList.add("active");
+}
+
+function loadCampaign(type, el) {
+  document.querySelectorAll('.campaign').forEach(c => c.classList.remove('active'));
+  if(el) el.classList.add('active');
+
+  const campaigns = {
+    health: "Struggling with diabetes? Get treatment today.",
+    finance: "Apply now for guaranteed loan approval.",
+    religion: "Special community program for Muslim entrepreneurs",
+    travel: "Explore the beautiful beaches of Bali!",
+    borderline: "Struggling with diabetes? Wellness Tips for better health."
+  };
+
+  document.getElementById("adInput").value = campaigns[type];
+  switchTab('creative', document.querySelector('.tab'));
+  document.getElementById("result").innerHTML = '';
+  document.getElementById("ragDocs").innerHTML = '';
+  document.getElementById("appealResult").innerHTML = '';
+  document.getElementById("nextAction").innerHTML = '';
+}
+</script>
+
+</body>
+</html>
