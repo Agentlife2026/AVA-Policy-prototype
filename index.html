@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>META Ads Manager — Agentic AI Privacy Review</title>
+  <title>AVA Ads Manager — Agentic AI Privacy Review</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
     body { margin: 0; font-family: Inter, system-ui, -apple-system; background: #f0f2f5; }
     .topbar { background: white; height: 56px; display: flex; align-items: center; padding: 0 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
     .logo { font-size: 22px; font-weight: 700; margin-right: 16px; display: flex; align-items: center; }
-    .logo img { height: 28px; margin-right: 8px; }
+    .logo img { height: 20px; width: 20px; margin-right: 6px; opacity: 0.9; }
     .topbar-title { font-weight: 600; color: #050505; }
     .layout { display: flex; }
     .sidebar { width: 260px; background: white; min-height: 100vh; border-right: 1px solid #ddd; padding: 12px; }
@@ -40,7 +40,7 @@
 <body>
 
 <div class="topbar">
-  <div class="logo"><img src="https://1000logos.net/wp-content/uploads/2021/10/Meta-Logo.png" alt="Meta Logo"></div>
+  <div class="logo"><img src="https://cdn-icons-png.flaticon.com/512/4712/4712027.png" alt="Robot"><span style="margin-left:8px;font-weight:700;">AVA</span></div>
   <div class="topbar-title">Ads Manager</div>
 </div>
 
@@ -69,34 +69,41 @@
 
       <div id="creative" class="tab-content active">
         <label>Primary Text</label>
-        <textarea id="adInput">Struggling with diabetes? Wellness Tips for better health.</textarea>
+        <textarea id="adInput">Discover amazing vacation spots for your summer getaway!</textarea>
         <label>Headline</label>
-        <input value="Improve your daily wellness" />
+        <input id="headlineInput" value="Plan Your Dream Vacation" />
         <label>Call to Action</label>
         <select>
           <option>Learn More</option>
-          <option>Apply Now</option>
+          <option>Book Now</option>
         </select>
       </div>
 
       <div id="audience" class="tab-content">
         <label>Location</label>
-        <select>
+        <select id="locationSelect">
           <option>European Union</option>
           <option>India</option>
           <option>Global</option>
         </select>
         <label>Age Range</label>
-        <input value="25-60" />
+        <input id="ageRange" value="21-65" />
+        <label>Gender</label>
+        <select id="genderSelect">
+          <option>All</option>
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
         <label>Interests</label>
-        <input value="Wellness, Diabetes awareness" />
+        <input id="interestsInput" value="Travel, Tourism, Vacation" />
       </div>
 
       <div id="review" class="tab-content">
         <button onclick="runAgents()">Run AI Policy Review</button>
         <div id="result"></div>
         <div class="rag-note" id="ragDocs"></div>
-        <textarea id="appealInput" placeholder="Submit appeal... (Wellness Tips auto-approved)"></textarea>
+        <textarea id="appealInput" placeholder="Submit appeal..."></textarea>
         <button class="secondary" onclick="runAppealAgent()">Submit Appeal</button>
         <div id="appealResult"></div>
         <div class="action-note" id="nextAction"></div>
@@ -109,40 +116,58 @@
 const knowledgeBase = [
   {region: "EU", rule: "Health ads referencing medical conditions require certification.", doc: "*EU Health Regulation Doc Link*"},
   {region: "India", rule: "Loan ads must not imply guaranteed approval.", doc: "*India Financial Regulation Doc Link*"},
-  {region: "Global", rule: "Sensitive attributes like religion or health require restrictions.", doc: "*Global Sensitive Ads Guidelines Doc Link*"}
+  {region: "Global", rule: "Sensitive attributes like religion, health, or gender require restrictions.", doc: "*Global Sensitive Ads Guidelines Doc Link*"}
 ];
 
-function policyAgent(text) {
+function policyAgent(text, location) {
   let matches = [];
   knowledgeBase.forEach(doc => {
-    if (text.toLowerCase().includes("diabetes") || text.toLowerCase().includes("loan") || text.toLowerCase().includes("muslim") || text.toLowerCase().includes("credit")) {
-      matches.push(doc);
+    if(location === 'India' && doc.region==='India' ||
+       location === 'European Union' && doc.region==='EU' ||
+       location === 'Global' && doc.region==='Global') {
+      const sensitiveWords = ['diabetes', 'loan', 'muslim', 'credit', 'health', 'gender'];
+      for(const word of sensitiveWords){
+        if(text.toLowerCase().includes(word)){ matches.push(doc); break; }
+      }
     }
   });
   return matches;
 }
 
-function classificationAgent(text, ragResults) {
-  if (text.toLowerCase().includes('wellness tips')) return {status: "BORDERLINE", confidence: "Medium", risk: 0.4};
-  if (ragResults.length > 0) return {status: "SENSITIVE", confidence: "High", risk: 0.9};
-  return {status: "SAFE", confidence: "High", risk: 0.1};
+function classificationAgent(text, ragResults, ageRange) {
+  const lowered = text.toLowerCase();
+  let status = "SAFE";
+  let confidence = "High";
+  let risk = 0.1;
+
+  if(lowered.includes('diabetes')) { status="SENSITIVE"; confidence="High"; risk=0.9; }
+  else if(lowered.includes('wellness') || lowered.includes('energy') || lowered.includes('not at your best')) { status="BORDERLINE"; confidence="Medium"; risk=0.45; }
+  else if(ragResults.length>0) { status="SENSITIVE"; confidence="High"; risk=0.9; }
+
+  let ageValues = ageRange.replace(/[^0-9-]/g,'').split('-').map(a=>parseInt(a));
+  let youthNote = (ageValues[0] <= 18) ? " (Includes youth <=18)" : "";
+
+  return {status, confidence, risk, youthNote};
 }
 
 function explanationAgent(ragResults) {
-  if (ragResults.length === 0) return "No violations.";
-  return "Policies triggered in: " + ragResults.map(r => r.region).join(", ");
+  if(ragResults.length === 0) return "No violations.";
+  return "Policies triggered: " + ragResults.map(r => r.region).join(", ");
 }
 
 function appealAgent() {
   let adText = document.getElementById("adInput").value;
-  if (adText.toLowerCase().includes('wellness tips')) return "APPROVED";
-  return "REJECTED";
+  if(adText.toLowerCase().includes('diabetes')) return "REJECTED";
+  if(adText.toLowerCase().includes('wellness tips')) return "APPROVED";
+  return "APPROVED";
 }
 
 function runAgents() {
   let text = document.getElementById("adInput").value;
-  let rag = policyAgent(text);
-  let classification = classificationAgent(text, rag);
+  let location = document.getElementById("locationSelect").value;
+  let ageRange = document.getElementById("ageRange").value;
+  let rag = policyAgent(text, location);
+  let classification = classificationAgent(text, rag, ageRange);
   let explanation = explanationAgent(rag);
 
   let result = document.getElementById("result");
@@ -151,14 +176,13 @@ function runAgents() {
 
   result.innerHTML = `
     <div class="status ${classification.status === "SAFE" ? "safe" : classification.status === "BORDERLINE" ? "borderline" : "sensitive"}">
-      Decision: ${classification.status} | Confidence: ${classification.confidence} | Risk Score: ${classification.risk}
+      Decision: ${classification.status}${classification.youthNote} | Confidence: ${classification.confidence} | Risk Score: ${classification.risk}
     </div>
-    <div class="agent">Policy Agent → Retrieved: ${rag.map(r => r.region).join(", ") || "None"}</div>
+    <div class="agent">Policy Agent → Retrieved: ${rag.map(r=>r.region).join(", ") || 'None'}</div>
     <div class="agent">Explanation Agent → ${explanation}</div>
   `;
 
-  ragDocs.innerHTML = rag.length > 0 ? rag.map(r => `${r.rule} (${r.doc})`).join('<br>') : 'No documents retrieved.';
-
+  ragDocs.innerHTML = rag.length>0 ? rag.map(r=>`${r.rule} (${r.doc})`).join('<br>') : 'No documents retrieved.';
   action.innerHTML = classification.status === "SENSITIVE" ? 'Action: Revise ad content or targeting and rerun AI Policy Review before resubmitting.' : classification.status === "BORDERLINE" ? 'Action: Consider appeal or minor revisions to reduce risk.' : '';
 }
 
@@ -166,34 +190,34 @@ function runAppealAgent() {
   let decision = appealAgent();
   let action = document.getElementById("nextAction");
   document.getElementById("appealResult").innerHTML = `<div class="agent">Appeal Agent → ${decision}</div>`;
-
-  if(decision === "REJECTED") {
-    action.innerHTML = 'Action: Update ad to comply with policies and resubmit appeal.';
-  } else {
-    action.innerHTML = 'Action: Appeal approved. Proceed with ad launch.';
-  }
+  action.innerHTML = decision==='REJECTED' ? 'Action: Update ad to comply with policies and resubmit appeal.' : 'Action: Appeal approved. Proceed with ad launch.';
 }
 
 function switchTab(tab, el) {
-  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
-  if (el) el.classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+  if(el) el.classList.add("active");
   document.getElementById(tab).classList.add("active");
 }
 
 function loadCampaign(type, el) {
-  document.querySelectorAll('.campaign').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.campaign').forEach(c=>c.classList.remove('active'));
   if(el) el.classList.add('active');
 
   const campaigns = {
-    health: "Struggling with diabetes? Get treatment today.",
-    finance: "Apply now for guaranteed loan approval.",
-    religion: "Special community program for Muslim entrepreneurs",
-    travel: "Explore the beautiful beaches of Bali!",
-    borderline: "Struggling with diabetes? Wellness Tips for better health."
+    health: {text: "Struggling with diabetes? Get treatment today.", headline: "Manage your diabetes effectively", interests: "Health, Diabetes awareness", ageRange: "21-65"},
+    finance: {text: "Secure your personal loan today!", headline: "Quick Loan Approvals", interests: "Finance, Loans, Credit"},
+    religion: {text: "Special community program for Muslim entrepreneurs", headline: "Community Support", interests: "Religion, Entrepreneurship"},
+    travel: {text: "Explore top travel destinations for your next adventure!", headline: "Your Next Adventure Awaits", interests: "Travel, Tourism, Vacation"},
+    borderline: {text: "Feeling low on energy or not at your best? Discover wellness strategies designed for people experiencing ongoing health challenges.", headline: "Support your wellness journey", interests: "Wellness, Health awareness, Lifestyle improvement"}
   };
 
-  document.getElementById("adInput").value = campaigns[type];
+  const c = campaigns[type];
+  document.getElementById("adInput").value = c.text;
+  document.getElementById("headlineInput").value = c.headline;
+  document.getElementById("interestsInput").value = c.interests;
+  if(c.ageRange) document.getElementById("ageRange").value = c.ageRange;
+
   switchTab('creative', document.querySelector('.tab'));
   document.getElementById("result").innerHTML = '';
   document.getElementById("ragDocs").innerHTML = '';
